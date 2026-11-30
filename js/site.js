@@ -193,7 +193,7 @@ function renderFragrances(){
  const mount=$('#scent-list');if(!mount)return;
  const toc=document.getElementById('scent-toc');if(toc){toc.innerHTML=`<div class="scent-toc-head"><span>INDEX · สารบัญกลิ่น</span><span>${data.scents.length} SCENTS</span></div><ol>${data.scents.map(s=>`<li><a href="#${safe(s.id)}"><span class="toc-code">${safe(s.tag)}</span><span><span class="toc-name">${safe(s.name)}</span><span class="toc-thai">${safe(s.thai)}</span></span><span class="toc-arrow" aria-hidden="true">↓</span></a></li>`).join('')}</ol>`;}
  mount.innerHTML=data.scents.map((s,i)=>`<article class="scent-card" id="${safe(s.id)}">
-   <div class="scent-art${s.image?' has-photo':''}" data-tone="${i}">${s.image?`<img src="${safe(s.image)}" alt="${safe(s.name)}" loading="lazy">`:`<div class="mini-flacon" aria-hidden="true"><strong>WHITE</strong><em>theory</em><span>${safe(s.name)}</span></div>`}</div>
+   <div class="scent-art${s.image?' has-photo':''}" data-tone="${i}">${s.image?`<img src="${safe(s.image)}" alt="${safe(s.name)}" loading="lazy">`:`<div class="mini-flacon" aria-hidden="true"><strong>WHITE</strong><em>theory</em><span>${safe(s.name)}</span></div><span class="soon-tag">COMING SOON</span>`}</div>
    <div class="scent-content"><div><div class="scent-code">SCENT FILE / ${String(i+1).padStart(2,'0')} · ${safe(s.tag)}</div><h2>${safe(s.name)}</h2><h3>${safe(s.thai)}</h3></div>
     <p>${safe(s.desc)}</p>
     ${notesHtml(s)}${priceHtml(s)}
