@@ -1,0 +1,8 @@
+name = "sa-checkout"
+main = "checkout.js"
+compatibility_date = "2026-12-01"
+account_id = "28d749e5ef4ec9f9fd9672ec8756f2b4"
+
+[vars]
+SITE = "https://sacredabsurd.com"
+# STRIPE_SECRET_KEY is a secret: the owner sets it in the Cloudflare dashboard. Never commit it.

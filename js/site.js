@@ -142,6 +142,19 @@ if(minus&&plus){minus.addEventListener('click',()=>{applyFontSize(currentFontSiz
  function cartSet(c){try{localStorage.setItem(CART_KEY,JSON.stringify(c))}catch(e){} cartRender();}
  const baht=v=>'฿'+Math.round(v).toLocaleString('en-US');
  function lineTotal(it){const base=it.price*it.qty;return /^100/.test(it.size)?base*0.85:base;}
+ /* ---- Stripe checkout (hidden while data.checkoutApi is empty) ---- */
+ const CHECKOUT_API=data.checkoutApi||'';const CARD_FEE=0.03,CARD_MIN=500;
+ function payHtml(sum){const t=Math.round(sum),fee=Math.round(t*CARD_FEE),cardOk=t>=CARD_MIN;
+   return `<div class="pay-box"><p class="pay-head">ชำระเงินออนไลน์</p><button type="button" class="button primary pay-btn" data-pay="pp">จ่ายด้วยพร้อมเพย์ ${baht(t)}</button><button type="button" class="button outline pay-btn" data-pay="card" ${cardOk?'':'disabled'}>จ่ายด้วยบัตร ${baht(t+fee)} <small>(+3%)</small></button>${cardOk?'':`<p class="pay-note">บัตรขั้นต่ำ ${baht(CARD_MIN)}</p>`}<p class="pay-msg" role="status"></p></div><p class="pay-or">หรือ</p>`;}
+ async function payNow(kind,btn){const c=cartGet();if(!c.length||!CHECKOUT_API)return;const box=btn.closest('.pay-box'),msg=box.querySelector('.pay-msg');
+   box.querySelectorAll('.pay-btn').forEach(b=>b.disabled=true);msg.textContent='กำลังไปหน้าชำระเงิน…';
+   try{fbq('track','InitiateCheckout',{content_ids:c.map(x=>x.tag),value:c.reduce((a,x)=>a+lineTotal(x),0),currency:'THB'})}catch(err){}
+   try{const r=await fetch(CHECKOUT_API.replace(/\/$/,'')+'/checkout',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({pay:kind,items:c.map(it=>({tag:it.tag,ml:parseInt(it.size,10),q:it.qty}))})});
+     const j=await r.json();if(r.ok&&j.url){location.href=j.url;return;}throw new Error(j.detail||j.error||r.status);}
+   catch(err){msg.textContent='ไปหน้าชำระเงินไม่ได้ ลองใหม่อีกครั้ง หรือส่งคำสั่งซื้อทาง LINE แทน';cartRender();}}
+ function paidNotice(){const q=new URLSearchParams(location.search);if(!q.has('paid'))return;try{localStorage.setItem(CART_KEY,'[]')}catch(e){}
+   const n=document.createElement('div');n.className='paid-note';n.setAttribute('role','status');n.innerHTML='<b>ชำระเงินเรียบร้อย ขอบคุณค่ะ</b><span>ใบเสร็จจะส่งไปทางอีเมล ทีมงานจะแพ็กของพร้อมของที่ระลึกและตัวอย่างกลิ่นส่งให้เร็วที่สุด</span><button type="button" aria-label="ปิด">✕</button>';
+   n.querySelector('button').onclick=()=>n.remove();document.body.append(n);try{history.replaceState(null,'',location.pathname+location.hash)}catch(e){}}
  function perks(it){const x=it.qty>1?' ×'+it.qty:'';const p=[];if(/^50/.test(it.size))p.push('แถม 15 ml'+x);if(/^100/.test(it.size))p.push('ลด 15% + แถม 15 ml'+x);return p.join(' · ');}
  function cartMsg(c){
    let t='สวัสดีค่ะ สั่งจากเว็บ sacredabsurd.com\nรายการสั่งซื้อ:\n';let sum=0;
@@ -168,11 +181,12 @@ if(minus&&plus){minus.addEventListener('click',()=>{applyFontSize(currentFontSiz
        add.closest('.buy-box').querySelector('output').textContent='1';add.textContent='เพิ่มแล้ว ✓';setTimeout(()=>add.textContent='ใส่ตะกร้า',1400);fab.classList.add('bump');setTimeout(()=>fab.classList.remove('bump'),500);return;}
      const now=e.target.closest('.buy-now');if(now){const it=readBox(now.closest('.buy-box'));try{fbq('track','InitiateCheckout',{content_ids:[it.tag],value:lineTotal(it),currency:'THB'})}catch(err){}window.open(lineMsg(cartMsg([it])),'_blank');return;}
      const cq=e.target.closest('[data-cq]');if(cq){const c=cartGet();const k=Number(cq.dataset.i);c[k].qty+=Number(cq.dataset.cq);if(c[k].qty<1)c.splice(k,1);cartSet(c);return;}
+     const pb=e.target.closest('.pay-btn');if(pb){payNow(pb.dataset.pay,pb);return;}
      if(e.target.closest('.cart-close')){dr.hidden=true;return;}
      if(e.target.closest('.cart-clear')){cartSet([]);return;}
      if(e.target.closest('.cart-send')){const c=cartGet();if(!c.length)return;try{fbq('track','InitiateCheckout',{content_ids:c.map(x=>x.tag),value:c.reduce((a,x)=>a+lineTotal(x),0),currency:'THB'})}catch(err){}window.open(lineMsg(cartMsg(c)),'_blank');return;}
    });
-   cartRender();
+   paidNotice();cartRender();
  }
  function cartRender(){
    const c=cartGet(),fab=document.getElementById('cart-fab'),dr=document.getElementById('cart-drawer');if(!fab)return;
@@ -181,7 +195,7 @@ if(minus&&plus){minus.addEventListener('click',()=>{applyFontSize(currentFontSiz
    dr.innerHTML=`<div class="cart-head"><b>ตะกร้าสินค้า</b><button type="button" class="cart-close" aria-label="ปิด">✕</button></div>`+
    (c.length?`<ul class="cart-list">${c.map((it,i)=>`<li><div><strong>${safe(it.name)}</strong><small>${safe(it.tag)} · ${safe(it.size)} · ${baht(it.price)}${perks(it)?' · '+perks(it):''}</small></div><div class="qty"><button type="button" data-cq="-1" data-i="${i}">−</button><output>${it.qty}</output><button type="button" data-cq="1" data-i="${i}">+</button></div><span class="cart-lt">${baht(lineTotal(it))}</span></li>`).join('')}</ul>
    <div class="cart-sum"><span>รวมโดยประมาณ</span><b>${baht(sum)}</b></div><p class="cart-perk">ส่งฟรีทุกออเดอร์ · ของที่ระลึก + ตัวอย่างกลิ่น 2 ml อีก 2 กลิ่น</p>
-   <button type="button" class="button primary cart-send">ส่งคำสั่งซื้อทาง LINE ↗</button><button type="button" class="cart-clear">ล้างตะกร้า</button><p class="cart-note">แอดมินจะยืนยันยอดและที่อยู่จัดส่งในแชท</p>`:`<p class="cart-empty">ยังไม่มีสินค้าในตะกร้า<br><a href="fragrances.html">เลือกกลิ่น ↗</a></p>`);
+   ${CHECKOUT_API?payHtml(sum):''}<button type="button" class="button ${CHECKOUT_API?'outline':'primary'} cart-send">ส่งคำสั่งซื้อทาง LINE ↗</button><button type="button" class="cart-clear">ล้างตะกร้า</button><p class="cart-note">แอดมินจะยืนยันยอดและที่อยู่จัดส่งในแชท</p>`:`<p class="cart-empty">ยังไม่มีสินค้าในตะกร้า<br><a href="fragrances.html">เลือกกลิ่น ↗</a></p>`);
  }
 
 window.resumeUI=resumeUI;function resumeUI(){try{
