@@ -130,7 +130,8 @@ if(minus&&plus){minus.addEventListener('click',()=>{applyFontSize(currentFontSiz
    if(s&&s.pyramid){return `<div class="note-pyramid">${Object.entries(s.pyramid).map(([k,v])=>`<div class="note-row"><b>${safe(k)}</b><span>${v.map(safe).join(' · ')}</span></div>`).join('')}</div>`;}
    const n=(s&&s.notes)||[];return n.length?`<div class="note-tags">${n.map(x=>`<span>${safe(x)}</span>`).join('')}</div>`:'';
  }
- function boardHtml(s){return s&&s.board?`<a class="board-link" href="${safe(s.board)}" target="_blank" rel="noopener">ดู Concept Board ↗</a>`:'';}
+ function galleryHtml(s){return s&&s.gallery&&s.gallery.length?`<div class="gal-strip scent-gallery">${s.gallery.map(g=>`<img src="${safe(g)}" alt="${safe(s.name)}" loading="lazy">`).join('')}</div>`:'';}
+ function boardHtml(s){return galleryHtml(s)+(s&&s.board?`<a class="board-link" href="${safe(s.board)}" target="_blank" rel="noopener">ดู Concept Board ↗</a>`:'');}
  function priceHtml(s){
    if(s&&!s.available&&s.image)return `${boardHtml(s)}<p class="soon-note">✦ กำลังพัฒนาสูตร · <a href="${lineMsg(`สวัสดีค่ะ มาจากเว็บ sacredabsurd.com\nขอรับแจ้งเมื่อเปิดขายกลิ่น: ${s.name} (${s.tag})`)}" target="_blank" rel="noopener">ทัก LINE เพื่อรับแจ้งเมื่อเปิดขาย</a></p>`;
    if(!s||!s.available||!data.pricing||!data.pricing.length)return '';
